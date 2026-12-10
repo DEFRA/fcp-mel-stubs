@@ -39,7 +39,7 @@ services:
 
   ################################################################################
 
-  cdp-node-backend-template:
+  fcp-mel-stubs:
     build:
       context: .
       target: development
