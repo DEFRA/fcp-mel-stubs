@@ -8,6 +8,7 @@ Core delivery platform Node.js Backend Template.
   - [Setup](#setup)
   - [Development](#development)
   - [Testing](#testing)
+  - [Synthetic test data](#synthetic-test-data)
   - [Production](#production)
   - [Npm scripts](#npm-scripts)
   - [Update dependencies](#update-dependencies)
@@ -72,6 +73,22 @@ To test the application run:
 
 ```bash
 npm run test
+```
+
+### Synthetic test data
+
+Generate a seeded Species CSV and manifest using Faker.js:
+
+```bash
+npm run generate:test-data -- --seed=2025 --profile=smoke
+```
+
+Available profiles are `smoke`, `regression`, and `volume`. By default, the
+CSV and manifest are written to `test-data/species/generated/`. To choose a
+different output directory, pass `--output`:
+
+```bash
+npm run generate:test-data -- --seed=2025 --profile=regression --output=/tmp/species-data
 ```
 
 ### Production
