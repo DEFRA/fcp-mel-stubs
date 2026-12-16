@@ -83,6 +83,17 @@ describe('#generateSpeciesCsv', () => {
     expect(readOptions(['--seed']).seed).toBe(2025)
   })
 
+  test.each(['abc', 'Infinity', ''])(
+    'readOptions rejects invalid seed values: %s',
+    async (seed) => {
+      const { readOptions } = await getGenerator()
+
+      expect(() => readOptions([`--seed=${seed}`])).toThrow(
+        `Invalid --seed value "${seed}": expected a finite number`
+      )
+    }
+  )
+
   test('writeSpeciesDataset creates CSV and manifest files', async () => {
     const { writeSpeciesDataset } = await getGenerator()
     const result = await writeSpeciesDataset(outputDirectory, {

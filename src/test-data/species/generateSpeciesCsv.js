@@ -12,7 +12,15 @@ export function readOptions(argv) {
       const [name, value] = argument.split('=')
 
       if (name === '--seed' && value !== undefined) {
-        options.seed = Number(value)
+        const seed = Number(value)
+
+        if (value.trim() === '' || !Number.isFinite(seed)) {
+          throw new Error(
+            `Invalid --seed value "${value}": expected a finite number`
+          )
+        }
+
+        options.seed = seed
       }
       if (name === '--profile') options.profile = value
       if (name === '--output') options.output = value
