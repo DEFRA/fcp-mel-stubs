@@ -35,6 +35,19 @@ export const GBIF_PLANT_NAMES_SOURCE = 'https://api.gbif.org/v1/species/match'
 export const MEL_ILLUSTRATIVE_PICKLIST_SOURCE =
   'Synthetic-Test-Data-Generation-Approach.md - illustrative Species extract'
 
+export const SPECIES_EXTENT_FIELDS = [
+  'Extent',
+  'Extent_Year_5',
+  'Extent_Year_15',
+  'Extent_Year_25'
+]
+
+export const PLANT_MEASUREMENT_UNITS = ['Species (n)', 'Cover (%)']
+
+export const ANIMAL_FISH_MEASUREMENT_UNITS = ['Abundance (n)', 'Extent (km2)']
+
+export const ANIMAL_OTHER_MEASUREMENT_UNITS = ['Species (n)', 'Abundance (n)']
+
 export const PLANT_SPECIES = [
   {
     habitat: 'Rivers and streams',
@@ -367,9 +380,7 @@ export const SPECIES_PICKLISTS = {
   temporalUnits: ['Summer', 'Winter', 'Spring', 'Autumn'],
   statisticalUnits: ['Min', 'Max', 'Total'],
   measurementUnits: [
-    'Species (n)',
-    'Cover (%)',
-    'Abundance (n)',
-    'Extent (km2)'
+    ...PLANT_MEASUREMENT_UNITS,
+    ...ANIMAL_FISH_MEASUREMENT_UNITS
   ]
 }

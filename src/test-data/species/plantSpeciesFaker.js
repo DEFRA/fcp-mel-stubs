@@ -1,9 +1,16 @@
 import { Faker, en } from '@faker-js/faker'
 
-import { PLANT_SPECIES, SPECIES_PICKLISTS } from './catalogue.js'
+import {
+  PLANT_MEASUREMENT_UNITS,
+  PLANT_SPECIES,
+  SPECIES_PICKLISTS
+} from './catalogue.js'
 import { attachAnimalSpeciesDatatype } from './animalSpeciesFaker.js'
 
-export { PLANT_SPECIES } from './catalogue.js'
+const PLANT_AGGREGATE_NAME_OPTIONS = [
+  'All plants',
+  ...SPECIES_PICKLISTS.aggregateNames
+]
 
 export function createSpeciesFaker(seed) {
   const faker = new Faker({ locale: [en] })
@@ -18,12 +25,9 @@ export function createSpeciesFaker(seed) {
         habitat: () => faker.helpers.arrayElement(PLANT_SPECIES).habitat,
         species: () => faker.helpers.arrayElement(PLANT_SPECIES),
         aggregateName: () =>
-          faker.helpers.arrayElement([
-            'All plants',
-            ...SPECIES_PICKLISTS.aggregateNames
-          ]),
+          faker.helpers.arrayElement(PLANT_AGGREGATE_NAME_OPTIONS),
         measurementUnit: () =>
-          faker.helpers.arrayElement(['Species (n)', 'Cover (%)']),
+          faker.helpers.arrayElement(PLANT_MEASUREMENT_UNITS),
         record: () => {
           const plant = faker.helpers.arrayElement(PLANT_SPECIES)
 
@@ -32,10 +36,7 @@ export function createSpeciesFaker(seed) {
             aggregateName: 'All plants',
             scientificName: plant.scientificName,
             commonName: plant.commonName,
-            measurementUnit: faker.helpers.arrayElement([
-              'Species (n)',
-              'Cover (%)'
-            ])
+            measurementUnit: faker.helpers.arrayElement(PLANT_MEASUREMENT_UNITS)
           }
         }
       }
