@@ -22,6 +22,34 @@ export function readOptions(argv) {
 
         options.seed = seed
       }
+      if (name === '--valid') {
+        if (value === undefined) {
+          throw new Error(
+            'Invalid --valid value: expected an integer from 0 to 100'
+          )
+        }
+
+        const valid = Number(value)
+
+        if (
+          value.trim() === '' ||
+          !Number.isInteger(valid) ||
+          valid < 0 ||
+          valid > 100
+        ) {
+          throw new Error(
+            `Invalid --valid value "${value}": expected an integer from 0 to 100`
+          )
+        }
+
+        if (valid !== 100) {
+          throw new Error(
+            'Only --valid=100 is supported until invalid data generation is implemented'
+          )
+        }
+
+        options.valid = valid
+      }
       if (name === '--profile') options.profile = value
       if (name === '--output') options.output = value
 
@@ -29,6 +57,7 @@ export function readOptions(argv) {
     },
     {
       seed: 2025,
+      valid: 100,
       profile: 'smoke',
       output: 'test-data/species/generated'
     }
@@ -63,7 +92,8 @@ export async function runGenerateSpeciesCsv(argv = process.argv.slice(2)) {
   const options = readOptions(argv)
   const result = await writeSpeciesDataset(options.output, {
     seed: options.seed,
-    profile: options.profile
+    profile: options.profile,
+    validPercentage: options.valid
   })
 
   console.log(

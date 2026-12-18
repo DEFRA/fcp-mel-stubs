@@ -77,7 +77,8 @@ npm run test
 
 ### Synthetic test data
 
-Generate a seeded Species CSV and manifest using Faker.js:
+Generate a seeded Species CSV and manifest containing valid baseline records
+using Faker.js:
 
 ```bash
 npm run generate:test-data -- --seed=2025 --profile=smoke
@@ -90,6 +91,11 @@ different output directory, pass `--output`:
 ```bash
 npm run generate:test-data -- --seed=2025 --profile=regression --output=/tmp/species-data
 ```
+
+The generator defaults to `--valid=100`, so every generated record is a valid
+baseline. The optional `--valid` argument currently accepts only `100`; other
+percentages are rejected until controlled invalid-record generation is
+implemented.
 
 ### Production
 

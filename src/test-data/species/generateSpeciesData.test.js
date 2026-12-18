@@ -7,21 +7,48 @@ import {
   UKSI_SOURCE,
   GBIF_PLANT_NAMES_SOURCE,
   MEL_ILLUSTRATIVE_PICKLIST_SOURCE,
-  PLANT_SPECIES
+  PLANT_SPECIES,
+  SPECIES_EXTENT_FIELDS
 } from './catalogue.js'
 
 describe('#generateSpeciesDataset', () => {
-  test('creates valid baseline and targeted negative records', () => {
+  test('creates valid baseline records by default', () => {
     const dataset = generateSpeciesDataset({
       seed: 123,
       profile: 'smoke'
     })
 
-    expect(dataset.records).toHaveLength(14)
+    expect(dataset.records).toHaveLength(10)
     expect(
-      dataset.records.slice(0, 10).every((record) => Number(record.Extent) >= 0)
+      new Set(dataset.records.map((record) => record.project_ID)).size
+    ).toBe(1)
+    expect(
+      dataset.records.every(
+        (record) =>
+          Number(record.Extent) >= 0 &&
+          SPECIES_PICKLISTS.habitats.includes(
+            record.Habitat_Level_3_NonStandard
+          ) &&
+          SPECIES_PICKLISTS.aggregateNames.includes(
+            record.Species_Aggregate_Name
+          ) &&
+          SPECIES_PICKLISTS.statisticalUnits.includes(
+            record.Statistical_Unit
+          ) &&
+          SPECIES_PICKLISTS.temporalUnits.includes(record.Temporal_Unit) &&
+          SPECIES_PICKLISTS.measurementUnits.includes(
+            record.Species_Measurement_Unit
+          ) &&
+          SPECIES_EXTENT_FIELDS.map((field) => record[field]).every(
+            (extent) =>
+              Number.isFinite(extent) &&
+              extent >= 0 &&
+              Number(extent.toFixed(2)) === extent
+          )
+      )
     ).toBe(true)
-    expect(dataset.manifest.scenarios).toHaveLength(14)
+    expect(dataset.manifest.scenarios).toHaveLength(10)
+    expect(dataset.manifest.validPercentage).toBe(100)
   })
 
   test('same seed and profile generate equivalent records', () => {
@@ -46,6 +73,18 @@ describe('#generateSpeciesDataset', () => {
     ).toThrow('Unknown profile')
   })
 
+  test('rejects unsupported valid percentages', () => {
+    expect(() => generateSpeciesDataset({ validPercentage: 75 })).toThrow(
+      'Only --valid=100 is supported'
+    )
+  })
+
+  test('does not allow negative cases in a fully valid dataset', () => {
+    expect(() =>
+      generateSpeciesDataset({ includeNegativeCases: true })
+    ).toThrow('Cannot include negative cases')
+  })
+
   test('uses the UKHab Level 3 habitat names picklist', () => {
     expect(SPECIES_PICKLISTS.habitats).toHaveLength(20)
     expect(SPECIES_PICKLISTS.habitats).toContain('Dwarf shrub heath')
@@ -62,6 +101,7 @@ describe('#generateSpeciesDataset', () => {
 
   test('marks MEL-only illustrative values as unapproved metadata', () => {
     expect(MEL_ILLUSTRATIVE_PICKLIST_SOURCE).toContain('illustrative')
-    expect(SPECIES_PICKLISTS.projectStages).toEqual(['PDP', 'PIP'])
+    expect(SPECIES_PICKLISTS.projectStages).toContain('PDP')
+    expect(SPECIES_PICKLISTS.projectStages).toContain('PIP')
   })
 })

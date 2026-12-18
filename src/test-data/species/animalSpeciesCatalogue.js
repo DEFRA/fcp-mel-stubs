@@ -65,15 +65,26 @@ export const ANIMAL_AGGREGATE_NAMES = {
   bear: 'Mammals',
   bird: 'Target birds',
   cat: 'Mammals',
-  cetacean: 'Target mammals',
+  cetacean: 'Mammals',
   cow: 'Mammals',
   crocodilia: 'Reptiles',
   dog: 'Mammals',
   fish: 'Target fish',
   horse: 'Mammals',
-  insect: 'Insects',
+  insect: 'Other insects',
   lion: 'Mammals',
   rabbit: 'Mammals',
   rodent: 'Rodents',
   snake: 'Reptiles'
 }
+
+export const MAMMAL_SPECIES = [
+  ...ANIMAL_SPECIES.bear,
+  ...ANIMAL_SPECIES.cat,
+  ...ANIMAL_SPECIES.cow,
+  ...ANIMAL_SPECIES.dog,
+  ...ANIMAL_SPECIES.horse,
+  ...ANIMAL_SPECIES.lion,
+  ...ANIMAL_SPECIES.rabbit,
+  ...ANIMAL_SPECIES.rodent
+]

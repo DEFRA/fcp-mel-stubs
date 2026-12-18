@@ -1,5 +1,10 @@
-import { createSpeciesFaker, PLANT_SPECIES } from './plantSpeciesFaker.js'
+import { createSpeciesFaker } from './plantSpeciesFaker.js'
 import { ANIMAL_SPECIES } from './animalSpeciesCatalogue.js'
+import {
+  ANIMAL_FISH_MEASUREMENT_UNITS,
+  PLANT_MEASUREMENT_UNITS,
+  PLANT_SPECIES
+} from './catalogue.js'
 import { attachAnimalSpeciesDatatype } from './animalSpeciesFaker.js'
 import { Faker, en } from '@faker-js/faker'
 
@@ -57,7 +62,7 @@ describe('#createSpeciesFaker', () => {
       faker.mel.species.plant.habitat()
     )
     expect(faker.mel.species.plant.aggregateName()).toBeTruthy()
-    expect(['Species (n)', 'Cover (%)']).toContain(
+    expect(PLANT_MEASUREMENT_UNITS).toContain(
       faker.mel.species.plant.measurementUnit()
     )
   })
@@ -95,7 +100,7 @@ describe('#createSpeciesFaker', () => {
     const selectedRandomly = animal.record('unknown-animal-type')
 
     expect(fish.Species_Aggregate_Name).toBe('Target fish')
-    expect(['Abundance (n)', 'Extent (km2)']).toContain(
+    expect(ANIMAL_FISH_MEASUREMENT_UNITS).toContain(
       fish.Species_Measurement_Unit
     )
     expect(bird.Species_Measurement_Unit).toMatch(
