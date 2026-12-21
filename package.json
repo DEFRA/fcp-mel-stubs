@@ -11,6 +11,7 @@
     "dev": "AWS_EMF_ENVIRONMENT=Local NODE_ENV=development npm run server:watch",
     "dev:debug": "AWS_EMF_ENVIRONMENT=Local NODE_ENV=development npm run server:debug",
     "docker:dev": "npm run dev",
+    "generate:test-data": "node ./src/test-data/species/generateSpeciesCsv.js",
     "format": "prettier --write \"**/*.{cjs,js,json,md}\"",
     "format:check": "prettier --check \"**/*.{cjs,js,json,md}\"",
     "git:pre-commit-hook": "npm run security-audit && npm run format:check && npm run lint && npm test",
@@ -30,34 +31,38 @@
   "author": "Defra DDTS",
   "license": "OGL-UK-3.0",
   "dependencies": {
-    "@aws-sdk/credential-providers": "3.1152.0",
+    "@aws-sdk/credential-providers": "3.1173.0",
     "@defra/cdp-auditing": "0.7.0",
     "@defra/cdp-metrics": "0.6.1",
-    "@defra/hapi-secure-context": "0.4.0",
-    "@defra/hapi-tracing": "1.30.1",
+    "@defra/hapi-secure-context": "0.4.2",
+    "@defra/hapi-tracing": "1.30.2",
     "@elastic/ecs-pino-format": "1.5.0",
     "@hapi/boom": "10.0.1",
-    "@hapi/hapi": "21.4.10",
+    "@hapi/hapi": "21.4.13",
     "aws4": "1.13.2",
     "convict": "6.2.5",
     "convict-format-with-validator": "6.2.0",
     "hapi-pino": "13.0.0",
     "hapi-pulse": "4.0.0",
-    "joi": "18.2.9",
+    "joi": "18.3.2",
     "mongo-locks": "3.2.0",
-    "mongodb": "7.7.0",
+    "mongodb": "7.9.1",
     "pino": "10.4.0",
     "pino-pretty": "13.2.0"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "4.1.11",
+    "@faker-js/faker": "10.6.0",
+    "@vitest/coverage-v8": "5.1.0",
     "eslint": "9.39.5",
     "husky": "9.1.7",
-    "neostandard": "0.13.0",
+    "neostandard": "0.14.1",
     "npm-run-all": "4.1.5",
-    "prettier": "3.9.10",
-    "vitest": "4.1.11",
+    "prettier": "3.10.1",
+    "vitest": "5.1.0",
     "vitest-fetch-mock": "0.4.5",
-    "vitest-mongodb": "1.0.3"
+    "mongodb-memory-server": "12.0.0"
+  },
+  "overrides": {
+    "joi": "$joi"
   }
 }
