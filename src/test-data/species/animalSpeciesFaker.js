@@ -26,6 +26,8 @@ export function attachAnimalSpeciesDatatype(faker) {
     },
     bird: () => faker.helpers.arrayElement(ANIMAL_SPECIES.bird),
     fish: () => faker.helpers.arrayElement(ANIMAL_SPECIES.fish),
+    freshwaterSpecies: () =>
+      faker.helpers.arrayElement(ANIMAL_SPECIES.freshwaterSpecies),
     insect: () => faker.helpers.arrayElement(ANIMAL_SPECIES.insect),
     mammal: () => faker.helpers.arrayElement(MAMMAL_SPECIES),
     record: (type) => {
@@ -49,7 +51,7 @@ export function attachAnimalSpeciesDatatype(faker) {
           SPECIES_PICKLISTS.statisticalUnits
         ),
         Species_Measurement_Unit:
-          animalType === 'fish'
+          animalType === 'fish' || animalType === 'freshwaterSpecies'
             ? faker.helpers.arrayElement(ANIMAL_FISH_MEASUREMENT_UNITS)
             : faker.helpers.arrayElement(ANIMAL_OTHER_MEASUREMENT_UNITS)
       }

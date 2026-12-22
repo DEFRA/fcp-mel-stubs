@@ -45,6 +45,25 @@ describe('#createSpeciesFaker', () => {
     }
   })
 
+  test('uses the replacement animal species catalogue', () => {
+    expect(ANIMAL_SPECIES.bird).toContainEqual({
+      scientificName: 'Cuculus canorus',
+      commonName: 'Cuckoo'
+    })
+    expect(ANIMAL_SPECIES.insect).toContainEqual({
+      scientificName: 'Colletes halophilus',
+      commonName: 'Sea Aster Bee'
+    })
+    expect(ANIMAL_SPECIES.mammal).toContainEqual({
+      scientificName: 'Arvicola amphibius',
+      commonName: 'Water Vole'
+    })
+    expect(ANIMAL_SPECIES.freshwaterSpecies).toContainEqual({
+      scientificName: 'Anguilla anguilla',
+      commonName: 'European Eel'
+    })
+  })
+
   test('generates CSV-header-compatible bird records', () => {
     const faker = createSpeciesFaker(789)
     const record = faker.mel.species.animal.record('bird')
