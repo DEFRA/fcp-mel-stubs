@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url'
 import { generateSpeciesDataset } from './generateSpeciesData.js'
 import { recordsToCsv } from './csv.js'
 
+const MAX_VALID_PERCENTAGE = 100
+
 export function readOptions(argv) {
   return argv.reduce(
     (options, argument) => {
@@ -25,7 +27,7 @@ export function readOptions(argv) {
       if (name === '--valid') {
         if (value === undefined) {
           throw new Error(
-            'Invalid --valid value: expected an integer from 0 to 100'
+            `Invalid --valid value: expected an integer from 0 to ${MAX_VALID_PERCENTAGE}`
           )
         }
 
@@ -35,16 +37,16 @@ export function readOptions(argv) {
           value.trim() === '' ||
           !Number.isInteger(valid) ||
           valid < 0 ||
-          valid > 100
+          valid > MAX_VALID_PERCENTAGE
         ) {
           throw new Error(
-            `Invalid --valid value "${value}": expected an integer from 0 to 100`
+            `Invalid --valid value "${value}": expected an integer from 0 to ${MAX_VALID_PERCENTAGE}`
           )
         }
 
-        if (valid !== 100) {
+        if (valid !== MAX_VALID_PERCENTAGE) {
           throw new Error(
-            'Only --valid=100 is supported until invalid data generation is implemented'
+            `Only --valid=${MAX_VALID_PERCENTAGE} is supported until invalid data generation is implemented`
           )
         }
 
@@ -57,7 +59,7 @@ export function readOptions(argv) {
     },
     {
       seed: 2025,
-      valid: 100,
+      valid: MAX_VALID_PERCENTAGE,
       profile: 'smoke',
       output: 'test-data/species/generated'
     }
