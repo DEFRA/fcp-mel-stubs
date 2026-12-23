@@ -12,4 +12,7 @@ npm run generate:test-data -- --seed=2025 --profile=smoke
 ```
 
 Available profiles are `smoke`, `regression`, and `volume`. Output is written
-to `test-data/species/generated/` and is not intended to be committed.
+to `test-data/species/generated/` and is not intended to be committed. The
+generator defaults to 100% valid baseline records. The optional `--valid`
+argument currently accepts only `100`; other values are rejected until
+invalid generation is implemented.

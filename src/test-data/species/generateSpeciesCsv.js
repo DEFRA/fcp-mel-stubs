@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url'
 import { generateSpeciesDataset } from './generateSpeciesData.js'
 import { recordsToCsv } from './csv.js'
 
+const MAX_VALID_PERCENTAGE = 100
+
 export function readOptions(argv) {
   return argv.reduce(
     (options, argument) => {
@@ -22,6 +24,34 @@ export function readOptions(argv) {
 
         options.seed = seed
       }
+      if (name === '--valid') {
+        if (value === undefined) {
+          throw new Error(
+            `Invalid --valid value: expected an integer from 0 to ${MAX_VALID_PERCENTAGE}`
+          )
+        }
+
+        const valid = Number(value)
+
+        if (
+          value.trim() === '' ||
+          !Number.isInteger(valid) ||
+          valid < 0 ||
+          valid > MAX_VALID_PERCENTAGE
+        ) {
+          throw new Error(
+            `Invalid --valid value "${value}": expected an integer from 0 to ${MAX_VALID_PERCENTAGE}`
+          )
+        }
+
+        if (valid !== MAX_VALID_PERCENTAGE) {
+          throw new Error(
+            `Only --valid=${MAX_VALID_PERCENTAGE} is supported until invalid data generation is implemented`
+          )
+        }
+
+        options.valid = valid
+      }
       if (name === '--profile') options.profile = value
       if (name === '--output') options.output = value
 
@@ -29,6 +59,7 @@ export function readOptions(argv) {
     },
     {
       seed: 2025,
+      valid: MAX_VALID_PERCENTAGE,
       profile: 'smoke',
       output: 'test-data/species/generated'
     }
@@ -63,7 +94,8 @@ export async function runGenerateSpeciesCsv(argv = process.argv.slice(2)) {
   const options = readOptions(argv)
   const result = await writeSpeciesDataset(options.output, {
     seed: options.seed,
-    profile: options.profile
+    profile: options.profile,
+    validPercentage: options.valid
   })
 
   console.log(

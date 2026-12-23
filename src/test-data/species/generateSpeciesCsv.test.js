@@ -4,6 +4,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 let generator
+const INVALID_SEED_VALUES = ['abc', 'Infinity', '']
+const INVALID_VALID_PERCENTAGES = ['', 'abc', '1.5', '-1', '101']
+const UNSUPPORTED_VALID_PERCENTAGES = ['0', '50', '99']
 
 async function getGenerator() {
   generator ??= await import('./generateSpeciesCsv.js')
@@ -39,7 +42,7 @@ describe('#generateSpeciesCsv', () => {
 
       expect(log).toHaveBeenCalledWith(
         expect.stringContaining(
-          `Generated 14 Species records in ${path.resolve(outputDirectory)}`
+          `Generated 10 Species records in ${path.resolve(outputDirectory)}`
         )
       )
       expect(
@@ -55,6 +58,7 @@ describe('#generateSpeciesCsv', () => {
     return getGenerator().then(({ readOptions }) =>
       expect(readOptions([])).toEqual({
         seed: 2025,
+        valid: 100,
         profile: 'smoke',
         output: 'test-data/species/generated'
       })
@@ -72,6 +76,7 @@ describe('#generateSpeciesCsv', () => {
       ])
     ).toEqual({
       seed: 123,
+      valid: 100,
       profile: 'regression',
       output: '/tmp/species'
     })
@@ -83,13 +88,43 @@ describe('#generateSpeciesCsv', () => {
     expect(readOptions(['--seed']).seed).toBe(2025)
   })
 
-  test.each(['abc', 'Infinity', ''])(
+  test.each(INVALID_SEED_VALUES)(
     'readOptions rejects invalid seed values: %s',
     async (seed) => {
       const { readOptions } = await getGenerator()
 
       expect(() => readOptions([`--seed=${seed}`])).toThrow(
         `Invalid --seed value "${seed}": expected a finite number`
+      )
+    }
+  )
+
+  test.each(INVALID_VALID_PERCENTAGES)(
+    'readOptions rejects invalid valid percentage: %s',
+    async (valid) => {
+      const { readOptions } = await getGenerator()
+
+      expect(() => readOptions([`--valid=${valid}`])).toThrow(
+        `Invalid --valid value "${valid}": expected an integer from 0 to 100`
+      )
+    }
+  )
+
+  test('readOptions rejects a missing valid percentage', async () => {
+    const { readOptions } = await getGenerator()
+
+    expect(() => readOptions(['--valid'])).toThrow(
+      'Invalid --valid value: expected an integer from 0 to 100'
+    )
+  })
+
+  test.each(UNSUPPORTED_VALID_PERCENTAGES)(
+    'readOptions rejects unsupported valid percentage: %s',
+    async (valid) => {
+      const { readOptions } = await getGenerator()
+
+      expect(() => readOptions([`--valid=${valid}`])).toThrow(
+        'Only --valid=100 is supported'
       )
     }
   )
@@ -109,10 +144,11 @@ describe('#generateSpeciesCsv', () => {
       await readFile(path.join(outputDirectory, 'manifest.json'), 'utf8')
     )
 
-    expect(result.dataset.records).toHaveLength(14)
+    expect(result.dataset.records).toHaveLength(10)
     expect(csv.split('\n')[0]).toContain('project_ID')
     expect(manifest.seed).toBe(123)
     expect(manifest.profile).toBe('smoke')
+    expect(manifest.validPercentage).toBe(100)
     expect(result.outputDirectory).toBe(path.resolve(outputDirectory))
   })
 
@@ -123,14 +159,21 @@ describe('#generateSpeciesCsv', () => {
     try {
       const result = await runGenerateSpeciesCsv([
         '--seed=456',
+        '--valid=100',
         '--profile=smoke',
         `--output=${outputDirectory}`
       ])
 
-      expect(result.dataset.records).toHaveLength(14)
+      expect(result.dataset.records).toHaveLength(10)
+      expect(result.dataset.manifest.validPercentage).toBe(100)
+      expect(
+        result.dataset.manifest.scenarios.every(
+          (scenario) => scenario.expectedOutcome === 'pass'
+        )
+      ).toBe(true)
       expect(log).toHaveBeenCalledWith(
         expect.stringContaining(
-          `Generated 14 Species records in ${path.resolve(outputDirectory)}`
+          `Generated 10 Species records in ${path.resolve(outputDirectory)}`
         )
       )
     } finally {

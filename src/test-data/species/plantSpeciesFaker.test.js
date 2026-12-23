@@ -1,5 +1,10 @@
-import { createSpeciesFaker, PLANT_SPECIES } from './plantSpeciesFaker.js'
+import { createSpeciesFaker } from './plantSpeciesFaker.js'
 import { ANIMAL_SPECIES } from './animalSpeciesCatalogue.js'
+import {
+  ANIMAL_FISH_MEASUREMENT_UNITS,
+  PLANT_MEASUREMENT_UNITS,
+  PLANT_SPECIES
+} from './catalogue.js'
 import { attachAnimalSpeciesDatatype } from './animalSpeciesFaker.js'
 import { Faker, en } from '@faker-js/faker'
 
@@ -40,6 +45,25 @@ describe('#createSpeciesFaker', () => {
     }
   })
 
+  test('uses the replacement animal species catalogue', () => {
+    expect(ANIMAL_SPECIES.bird).toContainEqual({
+      scientificName: 'Cuculus canorus',
+      commonName: 'Cuckoo'
+    })
+    expect(ANIMAL_SPECIES.insect).toContainEqual({
+      scientificName: 'Colletes halophilus',
+      commonName: 'Sea Aster Bee'
+    })
+    expect(ANIMAL_SPECIES.mammal).toContainEqual({
+      scientificName: 'Arvicola amphibius',
+      commonName: 'Water Vole'
+    })
+    expect(ANIMAL_SPECIES.freshwaterSpecies).toContainEqual({
+      scientificName: 'Anguilla anguilla',
+      commonName: 'European Eel'
+    })
+  })
+
   test('generates CSV-header-compatible bird records', () => {
     const faker = createSpeciesFaker(789)
     const record = faker.mel.species.animal.record('bird')
@@ -57,7 +81,7 @@ describe('#createSpeciesFaker', () => {
       faker.mel.species.plant.habitat()
     )
     expect(faker.mel.species.plant.aggregateName()).toBeTruthy()
-    expect(['Species (n)', 'Cover (%)']).toContain(
+    expect(PLANT_MEASUREMENT_UNITS).toContain(
       faker.mel.species.plant.measurementUnit()
     )
   })
@@ -95,7 +119,7 @@ describe('#createSpeciesFaker', () => {
     const selectedRandomly = animal.record('unknown-animal-type')
 
     expect(fish.Species_Aggregate_Name).toBe('Target fish')
-    expect(['Abundance (n)', 'Extent (km2)']).toContain(
+    expect(ANIMAL_FISH_MEASUREMENT_UNITS).toContain(
       fish.Species_Measurement_Unit
     )
     expect(bird.Species_Measurement_Unit).toMatch(
