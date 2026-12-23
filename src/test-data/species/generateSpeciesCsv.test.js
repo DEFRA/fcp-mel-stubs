@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url'
 let generator
 const INVALID_SEED_VALUES = ['abc', 'Infinity', '']
 const INVALID_VALID_PERCENTAGES = ['', 'abc', '1.5', '-1', '101']
-const UNSUPPORTED_VALID_PERCENTAGES = ['0', '50', '99']
 
 async function getGenerator() {
   generator ??= await import('./generateSpeciesCsv.js')
@@ -71,12 +70,13 @@ describe('#generateSpeciesCsv', () => {
     expect(
       readOptions([
         '--seed=123',
+        '--valid=75',
         '--profile=regression',
         '--output=/tmp/species'
       ])
     ).toEqual({
       seed: 123,
-      valid: 100,
+      valid: 75,
       profile: 'regression',
       output: '/tmp/species'
     })
@@ -117,17 +117,6 @@ describe('#generateSpeciesCsv', () => {
       'Invalid --valid value: expected an integer from 0 to 100'
     )
   })
-
-  test.each(UNSUPPORTED_VALID_PERCENTAGES)(
-    'readOptions rejects unsupported valid percentage: %s',
-    async (valid) => {
-      const { readOptions } = await getGenerator()
-
-      expect(() => readOptions([`--valid=${valid}`])).toThrow(
-        'Only --valid=100 is supported'
-      )
-    }
-  )
 
   test('writeSpeciesDataset creates CSV and manifest files', async () => {
     const { writeSpeciesDataset } = await getGenerator()
@@ -176,6 +165,34 @@ describe('#generateSpeciesCsv', () => {
           `Generated 10 Species records in ${path.resolve(outputDirectory)}`
         )
       )
+    } finally {
+      log.mockRestore()
+    }
+  })
+
+  test('runGenerateSpeciesCsv generates invalid rows from the valid percentage', async () => {
+    const { runGenerateSpeciesCsv } = await getGenerator()
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+
+    try {
+      const result = await runGenerateSpeciesCsv([
+        '--seed=456',
+        '--valid=70',
+        '--profile=smoke',
+        `--output=${outputDirectory}`
+      ])
+
+      expect(result.dataset.records).toHaveLength(10)
+      expect(result.dataset.manifest.validRecordCount).toBe(7)
+      expect(result.dataset.manifest.invalidRecordCount).toBe(3)
+      expect(
+        result.dataset.manifest.scenarios.filter(
+          (scenario) => scenario.expectedOutcome === 'fail'
+        )
+      ).toHaveLength(3)
+      expect(
+        await readFile(path.join(outputDirectory, 'species.csv'), 'utf8')
+      ).toContain('INVALID')
     } finally {
       log.mockRestore()
     }

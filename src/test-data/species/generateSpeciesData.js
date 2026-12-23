@@ -3,8 +3,10 @@ import process from 'node:process'
 import {
   SPECIES_FIELD_CATALOGUE_VERSION,
   SPECIES_EXTENT_FIELDS,
-  SPECIES_PICKLISTS
+  SPECIES_PICKLISTS,
+  PLANT_SPECIES
 } from './catalogue.js'
+import { ANIMAL_SPECIES } from './animalSpeciesCatalogue.js'
 import { createSpeciesFaker } from './plantSpeciesFaker.js'
 
 const REQUIRED_TEXT_FIELDS = [
@@ -12,8 +14,6 @@ const REQUIRED_TEXT_FIELDS = [
   'project_stage',
   'Criteria',
   'Habitat_Level_3_NonStandard',
-  'Spatial_ID',
-  'Treatment',
   'Species_Aggregate_Name',
   'Species_Scientific_Name',
   'Species_Common_Name',
@@ -41,11 +41,29 @@ const FIELD_MAX_LENGTHS = {
   Treatment: 50
 }
 
+const SPECIES_NAME_PAIRS = new Set(
+  [...PLANT_SPECIES, ...Object.values(ANIMAL_SPECIES).flat()].map(
+    ({ scientificName, commonName }) => `${scientificName}\u0000${commonName}`
+  )
+)
+
+const OPTIONAL_PICKLIST_FIELDS = new Set(['Treatment'])
+const EXCLUDED_SPATIAL_IDS = new Set([
+  'tbc',
+  'tbd',
+  'tobeconfirmed',
+  'na',
+  'notapplicable',
+  'notavailable'
+])
+
 const PROFILES = {
   smoke: 10,
   regression: 100,
   volume: 1000
 }
+
+export const MAX_VALID_PERCENTAGE = 100
 
 function toUkDate(date) {
   const day = String(date.getUTCDate()).padStart(2, '0')
@@ -54,9 +72,18 @@ function toUkDate(date) {
 }
 
 function monthsBefore(date, months) {
-  const result = new Date(date)
-  result.setUTCMonth(result.getUTCMonth() - months)
-  return result
+  const monthIndex = date.getUTCMonth() - months
+  const lastDayOfMonth = new Date(
+    Date.UTC(date.getUTCFullYear(), monthIndex + 1, 0)
+  ).getUTCDate()
+
+  return new Date(
+    Date.UTC(
+      date.getUTCFullYear(),
+      monthIndex,
+      Math.min(date.getUTCDate(), lastDayOfMonth)
+    )
+  )
 }
 
 function generateExtent(faker) {
@@ -68,56 +95,119 @@ function roundToTwoDecimalPlaces(value) {
   return Math.round((value + Number.EPSILON) * 100) / 100
 }
 
-function validateBaselineRecord(record, reportingDeadline, today = new Date()) {
+function parseUkDate(value) {
+  if (typeof value !== 'string') return null
+  const normalizedValue = value.trim()
+  const pattern = /^(0[1-9]|[12]\d|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/u
+
+  if (!pattern.test(normalizedValue)) return null
+  const [day, month, year] = normalizedValue.split('/').map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+
+  return date.getUTCDate() === day &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCFullYear() === year
+    ? date
+    : null
+}
+
+function isNonBlankTextOrNumber(value) {
+  return (
+    (typeof value === 'string' && value.trim() !== '') ||
+    (typeof value === 'number' && Number.isFinite(value))
+  )
+}
+
+function parseExtent(value) {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) && Number(value.toFixed(2)) === value
+      ? value
+      : null
+  }
+
+  if (typeof value !== 'string') return null
+  const normalizedValue = value.trim()
+
+  if (!/^\d+(?:\.\d{1,2})?$/u.test(normalizedValue)) return null
+  return Number(normalizedValue)
+}
+
+export function validateBaselineRecord(record, today = new Date()) {
   for (const field of REQUIRED_TEXT_FIELDS) {
     if (typeof record[field] !== 'string' || record[field].trim() === '') {
       throw new Error(`Generated Species record has an empty ${field}`)
     }
   }
 
+  for (const field of ['project_ID', 'Spatial_ID']) {
+    if (!isNonBlankTextOrNumber(record[field])) {
+      throw new Error(`Generated Species record has an empty ${field}`)
+    }
+  }
+
   for (const [field, values] of Object.entries(FIELD_PICKLISTS)) {
-    if (!values.includes(record[field])) {
+    const value = record[field]
+    const normalizedValue = typeof value === 'string' ? value.trim() : value
+
+    if (
+      OPTIONAL_PICKLIST_FIELDS.has(field) &&
+      (normalizedValue === '' || normalizedValue == null)
+    ) {
+      continue
+    }
+
+    if (
+      typeof normalizedValue !== 'string' ||
+      !values.includes(normalizedValue)
+    ) {
+      throw new Error(`Generated Species record has invalid ${field}: ${value}`)
+    }
+  }
+
+  const normalizedSpatialId = String(record.Spatial_ID)
+    .trim()
+    .toLowerCase()
+    .replace(/[\s./_-]/gu, '')
+
+  if (EXCLUDED_SPATIAL_IDS.has(normalizedSpatialId)) {
+    throw new Error('Generated Species record has an excluded Spatial_ID')
+  }
+
+  const speciesNamePair = `${record.Species_Scientific_Name.trim()}\u0000${record.Species_Common_Name.trim()}`
+  if (!SPECIES_NAME_PAIRS.has(speciesNamePair)) {
+    throw new Error('Generated Species record has an unknown species name pair')
+  }
+
+  for (const field of SPECIES_EXTENT_FIELDS) {
+    const value = parseExtent(record[field])
+    if (value === null || value < 0) {
       throw new Error(
         `Generated Species record has invalid ${field}: ${record[field]}`
       )
     }
   }
 
-  if (/^(?:tbc|n\/a)$/iu.test(String(record.Spatial_ID).trim())) {
-    throw new Error('Generated Species record has an excluded Spatial_ID')
-  }
-
-  for (const field of SPECIES_EXTENT_FIELDS) {
-    const value = record[field]
-    if (
-      typeof value !== 'number' ||
-      !Number.isFinite(value) ||
-      value < 0 ||
-      Number(value.toFixed(2)) !== value
-    ) {
-      throw new Error(`Generated Species record has invalid ${field}: ${value}`)
-    }
-  }
-
-  const ukDatePattern = /^(0[1-9]|[12]\d|3[01])\/(0[1-9]|1[0-2])\/\d{4}$/u
-  const parseUkDate = (value) => {
-    if (!ukDatePattern.test(value)) return null
-    const [day, month, year] = value.split('/').map(Number)
-    const date = new Date(Date.UTC(year, month - 1, day))
-    return date.getUTCDate() === day &&
-      date.getUTCMonth() === month - 1 &&
-      date.getUTCFullYear() === year
-      ? date
-      : null
-  }
   const surveyDate = parseUkDate(record.Survey_Date)
-  const deadlineDate = parseUkDate(record.PDP_Reporting_Deadline)
-  const earliestSurveyDate = monthsBefore(reportingDeadline, 24)
+  const pdpDeadlineDate = parseUkDate(record.PDP_Reporting_Deadline)
+  const pipDeadlineDate =
+    record.PIP_Reporting_Deadline == null
+      ? null
+      : parseUkDate(record.PIP_Reporting_Deadline)
+  const isPipRecord = record.project_stage.trim() === 'PIP'
+  const deadlineDate = isPipRecord ? pipDeadlineDate : pdpDeadlineDate
+  const deadlineWindowMonths = isPipRecord ? 12 : 24
+  const earliestSurveyDate = deadlineDate
+    ? monthsBefore(deadlineDate, deadlineWindowMonths)
+    : null
+  const todayDate = new Date(
+    Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
+  )
 
   if (
     !surveyDate ||
-    !deadlineDate ||
-    surveyDate > today ||
+    !pdpDeadlineDate ||
+    (isPipRecord && !pipDeadlineDate) ||
+    surveyDate > todayDate ||
     surveyDate < earliestSurveyDate ||
     surveyDate > deadlineDate
   ) {
@@ -125,15 +215,19 @@ function validateBaselineRecord(record, reportingDeadline, today = new Date()) {
   }
 
   for (const [field, maxLength] of Object.entries(FIELD_MAX_LENGTHS)) {
-    if (String(record[field]).length > maxLength) {
+    const value = record[field]
+    if (value == null) continue
+
+    const textValue =
+      field === 'Sample_ID' &&
+      typeof value === 'number' &&
+      Number.isFinite(value)
+        ? String(value)
+        : value
+
+    if (typeof textValue !== 'string' || textValue.trim().length > maxLength) {
       throw new Error('Generated Species record exceeds an allowed text length')
     }
-  }
-
-  if (record.project_ID === '' || record.Spatial_ID.trim() === '') {
-    throw new Error(
-      'Generated Species record has an empty project_ID or Spatial_ID'
-    )
   }
 }
 
@@ -192,7 +286,7 @@ function makeBaselineRecord(faker, index, deadline, projectId) {
     Project_Comments: ''
   }
 
-  validateBaselineRecord(record, deadline)
+  validateBaselineRecord(record)
   return record
 }
 
@@ -220,23 +314,57 @@ export const NEGATIVE_MUTATIONS = {
     apply(record) {
       record.Project_Comments = 'x'.repeat(257)
     }
+  },
+  missingRequiredFields: {
+    ruleId: 'SPECIES-REQUIRED-FIELDS',
+    apply(record) {
+      for (const field of REQUIRED_TEXT_FIELDS) {
+        record[field] = ''
+      }
+    }
+  },
+  invalidPicklistValues: {
+    ruleId: 'SPECIES-PICKLIST-VALUES',
+    apply(record) {
+      for (const field of Object.keys(FIELD_PICKLISTS)) {
+        record[field] = 'INVALID'
+      }
+    }
+  },
+  missingProjectId: {
+    ruleId: 'SPECIES-PROJECT-ID-REQUIRED',
+    apply(record) {
+      record.project_ID = ''
+    }
+  },
+  missingReportingDeadline: {
+    ruleId: 'SPECIES-REPORTING-DEADLINE-REQUIRED',
+    apply(record) {
+      record.PDP_Reporting_Deadline = ''
+    }
   }
 }
 
 export function generateSpeciesDataset({
   seed = 2025,
   profile = 'smoke',
-  validPercentage = 100,
+  validPercentage = MAX_VALID_PERCENTAGE,
   includeNegativeCases = false,
   reportingDeadline = new Date('2025-10-01T00:00:00Z')
 } = {}) {
-  if (validPercentage !== 100) {
+  if (
+    !Number.isInteger(validPercentage) ||
+    validPercentage < 0 ||
+    validPercentage > MAX_VALID_PERCENTAGE
+  ) {
     throw new Error(
-      'Only --valid=100 is supported until invalid data generation is implemented'
+      `validPercentage must be an integer from 0 to ${MAX_VALID_PERCENTAGE}`
     )
   }
-  if (includeNegativeCases) {
-    throw new Error('Cannot include negative cases when validPercentage is 100')
+  if (includeNegativeCases && validPercentage === MAX_VALID_PERCENTAGE) {
+    throw new Error(
+      `Cannot include negative cases when validPercentage is ${MAX_VALID_PERCENTAGE}`
+    )
   }
 
   if (!(profile in PROFILES)) {
@@ -249,14 +377,50 @@ export function generateSpeciesDataset({
   const projectId = faker.number.int({ min: 100000, max: 999999 })
   const records = []
   const scenarios = []
+  const recordCount = PROFILES[profile]
+  const invalidRecordCount = Math.ceil(
+    (recordCount * (MAX_VALID_PERCENTAGE - validPercentage)) /
+      MAX_VALID_PERCENTAGE
+  )
+  const validRecordCount = recordCount - invalidRecordCount
 
-  for (let index = 0; index < PROFILES[profile]; index += 1) {
+  for (let index = 0; index < recordCount; index += 1) {
     const record = makeBaselineRecord(
       faker,
       index,
       reportingDeadline,
       projectId
     )
+
+    if (index >= validRecordCount) {
+      const invalidIndex = index - validRecordCount
+      const extentMutation =
+        invalidIndex % 2 === 0
+          ? NEGATIVE_MUTATIONS.missingExtent
+          : NEGATIVE_MUTATIONS.negativeExtent
+      const mutations = [
+        NEGATIVE_MUTATIONS.missingRequiredFields,
+        NEGATIVE_MUTATIONS.invalidPicklistValues,
+        extentMutation,
+        NEGATIVE_MUTATIONS.spatialIdTbc,
+        NEGATIVE_MUTATIONS.commentTooLong,
+        NEGATIVE_MUTATIONS.missingProjectId,
+        NEGATIVE_MUTATIONS.missingReportingDeadline
+      ]
+
+      for (const mutation of mutations) {
+        mutation.apply(record)
+      }
+
+      records.push(record)
+      scenarios.push({
+        scenarioId: `species-invalid-${invalidIndex + 1}`,
+        ruleIds: mutations.map((mutation) => mutation.ruleId),
+        expectedOutcome: 'fail'
+      })
+      continue
+    }
+
     records.push(record)
     scenarios.push({
       scenarioId: `species-baseline-${index + 1}`,
@@ -271,6 +435,8 @@ export function generateSpeciesDataset({
       seed,
       profile,
       validPercentage,
+      validRecordCount,
+      invalidRecordCount,
       fakerVersion: '10.6.0',
       nodeVersion: process.version,
       fieldCatalogueVersion: SPECIES_FIELD_CATALOGUE_VERSION,

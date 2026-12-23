@@ -3,10 +3,11 @@ import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
-import { generateSpeciesDataset } from './generateSpeciesData.js'
+import {
+  generateSpeciesDataset,
+  MAX_VALID_PERCENTAGE
+} from './generateSpeciesData.js'
 import { recordsToCsv } from './csv.js'
-
-const MAX_VALID_PERCENTAGE = 100
 
 export function readOptions(argv) {
   return argv.reduce(
@@ -41,12 +42,6 @@ export function readOptions(argv) {
         ) {
           throw new Error(
             `Invalid --valid value "${value}": expected an integer from 0 to ${MAX_VALID_PERCENTAGE}`
-          )
-        }
-
-        if (valid !== MAX_VALID_PERCENTAGE) {
-          throw new Error(
-            `Only --valid=${MAX_VALID_PERCENTAGE} is supported until invalid data generation is implemented`
           )
         }
 
